@@ -1,0 +1,5 @@
+import {
+  "username/moonbit-csv-clean" @lib,
+}
+
+pkgtype(kind: "executable")
