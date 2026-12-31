@@ -1,0 +1,7 @@
+order_id, name ,postcode,order_date
+A1001,  Li Wei ,010001,2026/12/01
+A1002,Zhang Min,200001,01-12-2026
+A1001,Li Wei,010001,2026-12-01
+
+A1003,Wang Fang,051000,2026.12.03
+A1004,Chen Jie,310001,05/12/2026
