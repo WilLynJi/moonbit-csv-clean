@@ -2,8 +2,14 @@
 /// moonbit-csv-clean: a small, predictable CSV cleaning library.
 ///
 /// Cleaning rules (also documented in README):
+/// - A leading UTF-8 BOM (U+FEFF, common in Excel exports) is stripped so it
+///   does not pollute the first header field.
 /// - The first non-empty line is the header; its fields are trimmed and kept.
+///   Blank lines before the header are ignored and not counted.
 /// - Empty rows (every field blank after trim) are removed and counted.
+///   `input_rows` counts every data row after the header, including empty
+///   and duplicate rows, so the counts always reconcile:
+///   input_rows = output_rows + duplicates_removed + empty_removed.
 /// - Every field is trimmed of surrounding spaces/tabs. Fields stay strings,
 ///   so leading zeros in postcodes / phone numbers are preserved.
 /// - Deduplication: if the first column is non-empty, rows are deduplicated
@@ -29,6 +35,23 @@ pub(all) struct CleanResult {
 ///|
 fn trim_field(s : String) -> String {
   s.trim().to_owned()
+}
+
+///|
+/// Strip a single leading UTF-8 BOM (U+FEFF) if present.
+fn strip_bom(input : String) -> String {
+  let mut out = ""
+  let mut first = true
+  for c in input {
+    if first {
+      first = false
+      if c.to_int() == 65279 {
+        continue
+      }
+    }
+    out = out + c.to_string()
+  }
+  out
 }
 
 ///|
@@ -233,7 +256,7 @@ fn is_empty_row(fields : Array[String]) -> Bool {
 ///|
 /// Clean CSV text and return the cleaned CSV plus a Chinese change log.
 pub fn clean_csv(input : String) -> CleanResult {
-  let lines = split_lines(input)
+  let lines = split_lines(strip_bom(input))
   let mut header : Array[String] = []
   let mut have_header = false
   let mut input_rows = 0
@@ -244,8 +267,11 @@ pub fn clean_csv(input : String) -> CleanResult {
   for line in lines {
     let fields = parse_csv_line(line)
     if is_empty_row(fields) {
+      // Blank lines before the header are not data rows and not counted;
+      // after the header they count toward input_rows so counts reconcile.
       if have_header {
         empty_removed += 1
+        input_rows += 1
       }
       continue
     }
