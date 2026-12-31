@@ -1,0 +1,28 @@
+// Generated file, DON'T EDIT IT
+package "username/moonbit-csv-clean"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn clean_csv(String) -> CleanResult
+
+pub fn normalize_date(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CleanResult {
+  output : String
+  input_rows : Int32
+  output_rows : Int32
+  duplicates_removed : Int32
+  empty_removed : Int32
+  changelog : String
+}
+
+// Type aliases
+
+// Traits
