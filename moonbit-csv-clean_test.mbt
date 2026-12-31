@@ -10,10 +10,20 @@ test "clean_csv dedupes, drops empty rows, trims and normalizes dates" {
     #|A1004,Chen Jie,310001,05/12/2026
     #|
   let result = @moonbit-csv-clean.clean_csv(input)
-  assert_eq(result.input_rows, 5)
+  // input_rows includes the empty row, so counts reconcile:
+  // 6 input = 4 output + 1 duplicate + 1 empty.
+  assert_eq(result.input_rows, 6)
   assert_eq(result.output_rows, 4)
   assert_eq(result.duplicates_removed, 1)
   assert_eq(result.empty_removed, 1)
+  assert_eq(
+    result.input_rows,
+    result.output_rows + result.duplicates_removed + result.empty_removed,
+  )
+  assert_eq(
+    result.changelog,
+    "变更日志：数据行输入 6 行，输出 4 行；删除重复行 1 行，删除空行 1 行；字段已去首尾空格，日期已统一为 YYYY-MM-DD，前导零保留。",
+  )
   assert_eq(
     result.output,
     "order_id,name,postcode,order_date\n" +
@@ -47,6 +57,25 @@ test "quoted fields with commas survive a round trip" {
   let input = "id,note\n1,\"hello, world\"\n2,\"say \"\"hi\"\"\"\n"
   let result = @moonbit-csv-clean.clean_csv(input)
   assert_eq(result.output, input)
+  assert_eq(result.output_rows, 2)
+}
+
+///|
+test "leading UTF-8 BOM is stripped from the first header field" {
+  let input = "\u{FEFF}id,name\n1,Li Wei\n"
+  let result = @moonbit-csv-clean.clean_csv(input)
+  assert_eq(result.output, "id,name\n1,Li Wei\n")
+  assert_eq(result.input_rows, 1)
+  assert_eq(result.output_rows, 1)
+}
+
+///|
+test "trailing commas and spaces around quoted fields" {
+  // Trailing comma keeps an empty last column; spaces before/after a
+  // quoted field are trimmed away.
+  let input = "id,note,\n1,\"a\" ,\n2, \"b\" ,x\n"
+  let result = @moonbit-csv-clean.clean_csv(input)
+  assert_eq(result.output, "id,note,\n1,a,\n2,b,x\n")
   assert_eq(result.output_rows, 2)
 }
 
